@@ -520,6 +520,9 @@
             console.warn("使用預設加扣分項目。");
         }
 
+        // 【新增】確保所有資料(包含預設項目)都載入後，才統一建立下拉選單
+        populateReasonDatalist();
+
         if (apiResult && apiResult.success) {
             document.getElementById('systemWarning').classList.add('hidden');
             const allRemoteRecords = apiResult.data;
@@ -1288,8 +1291,7 @@
                 }
             });
             
-            // 資料讀取完畢後，動態建立編輯視窗的下拉選單
-            populateReasonDatalist();
+            // 【移除】原本在這裡呼叫 populateReasonDatalist(); 已移至 loadInitialData 統一處理
             
             return positiveReasons.length > 0;
         } catch(e) { return false; }
@@ -1299,16 +1301,18 @@
     function populateReasonDatalist() {
         const datalist = document.getElementById('reasonOptions');
         if (!datalist) return;
-        datalist.innerHTML = '';
         
         // 匯集所有的加分項目與扣分項目 (使用 Set 確保不重複)
         const allReasons = new Set([...positiveReasons, ...negativeReasons, "抽獎獎勵", "抽獎懲罰"]);
 
+        // 【修改】改用 innerHTML 一次性寫入，解決部分瀏覽器不重新渲染的問題
+        let optionsHtml = '';
         allReasons.forEach(reason => {
-            const option = document.createElement('option');
-            option.value = reason;
-            datalist.appendChild(option);
+            if (reason) {
+                optionsHtml += `<option value="${reason}">${reason}</option>`;
+            }
         });
+        datalist.innerHTML = optionsHtml;
     }
 
     function parseStudentData(data, shouldSave) {
